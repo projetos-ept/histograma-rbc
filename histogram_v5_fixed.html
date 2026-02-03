@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BC-6800 RBC Histogram - Realistic Simulation v5.1</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+        
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'IBM Plex Sans', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0d0d12 0%, #1a1a24 50%, #0f0f18 100%);
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px;
+            margin: 0;
+            min-height: 100vh;
+            transition: all 0.4s ease;
+        }
+
+        body.light-mode {
+            background: linear-gradient(135deg, #f8f9fc 0%, #eef1f5 50%, #e8ecf2 100%);
+            color: #2d3748;
+        }
+
+        h2 { 
+            font-weight: 600;
+            font-size: 1.3rem;
+            letter-spacing: -0.02em;
+            border-bottom: 2px solid #00d4ff; 
+            padding-bottom: 8px;
+            margin: 0 0 15px 0;
+            text-align: center;
+        }
+        
+        h2 .accent { color: #00d4ff; }
+        h2 .version { 
+            font-size: 0.7rem; 
+            color: #666; 
+            font-weight: 400;
+            margin-left: 6px;
+        }
+        
+        body.light-mode h2 { border-bottom-color: #0066cc; }
+        body.light-mode h2 .accent { color: #0066cc; }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: rgba(30, 30, 40, 0.8);
+            backdrop-filter: blur(20px);
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: 
+                0 4px 24px rgba(0,0,0,0.4),
+                0 0 0 1px rgba(255,255,255,0.05),
+                inset 0 1px 0 rgba(255,255,255,0.05);
+            width: 100%;
+            max-width: 1280px;
+            transition: all 0.4s ease;
+        }
+        
+        body.light-mode .container {
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 
+                0 4px 24px rgba(0,0,0,0.08),
+                0 0 0 1px rgba(0,0,0,0.05);
+        }
+
+        /* Preview area first on mobile */
+        .preview-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            order: -1;
+        }
+
+        canvas {
+            border-radius: 8px;
+            box-shadow: 
+                0 8px 32px rgba(0,0,0,0.4),
+                0 0 0 1px rgba(255,255,255,0.05);
+            transition: box-shadow 0.3s ease;
+            max-width: 100%;
+            height: auto;
+        }
+        
+        body.light-mode canvas {
+            box-shadow: 
+                0 8px 32px rgba(0,0,0,0.1),
+                0 0 0 1px rgba(0,0,0,0.05);
+        }
+
+        .histogram-title {
+            margin-top: 12px;
+            font-size: 10px;
+            font-weight: 500;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+        }
+        
+        /* Accordion style for mobile */
+        .control-section {
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            overflow: hidden;
+        }
+        
+        body.light-mode .control-section {
+            background: rgba(0,0,0,0.02);
+            border-color: rgba(0,0,0,0.05);
+        }
+        
+        .section-header {
+            padding: 14px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        .section-header:active {
+            background: rgba(255,255,255,0.03);
+        }
+        
+        .section-title {
+            font-size: 11px;
+            color: #00d4ff;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+        }
+        
+        .section-title::before {
+            content: '';
+            width: 3px;
+            height: 14px;
+            background: #00d4ff;
+            border-radius: 2px;
+        }
+        
+        body.light-mode .section-title { color: #0066cc; }
+        body.light-mode .section-title::before { background: #0066cc; }
+        
+        .section-toggle {
+            font-size: 12px;
+            color: #666;
+            transition: transform 0.3s ease;
+        }
+        
+        .section-content {
+            padding: 0 16px 16px 16px;
+            display: none;
+        }
+        
+        .control-section.expanded .section-content {
+            display: block;
+        }
+        
+        .control-section.expanded .section-toggle {
+            transform: rotate(180deg);
+        }
+
+        label {
+            font-size: 10px;
+            color: #888;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            display: block;
+        }
+
+        .row-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            min-height: 44px; /* Touch target */
+        }
+        .row-option:last-child { border-bottom: none; }
+        .row-option span { font-size: 13px; color: #aaa; }
+        body.light-mode .row-option span { color: #555; }
+        body.light-mode .row-option { border-bottom-color: rgba(0,0,0,0.03); }
+
+        input[type="text"], input[type="number"] {
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #00ff88;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px; /* Prevents zoom on iOS */
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+        
+        input[type="text"]:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: #00d4ff;
+            box-shadow: 0 0 0 3px rgba(0,212,255,0.15);
+        }
+        
+        body.light-mode input[type="text"], 
+        body.light-mode input[type="number"] {
+            background: #fff;
+            border: 1px solid #ddd;
+            color: #0066cc;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.1);
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,212,255,0.4);
+            transition: transform 0.15s ease;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+        
+        body.light-mode input[type="range"] {
+            background: rgba(0,0,0,0.1);
+        }
+        
+        body.light-mode input[type="range"]::-webkit-slider-thumb {
+            background: #0066cc;
+            box-shadow: 0 2px 8px rgba(0,102,204,0.4);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+        }
+
+        .slider-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            min-width: 45px;
+            text-align: right;
+            color: #00ff88;
+            font-weight: 600;
+        }
+        body.light-mode .slider-value { color: #0066cc; }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 52px;
+            height: 28px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-toggle {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.1);
+            transition: 0.3s;
+            border-radius: 28px;
+        }
+        .slider-toggle:before {
+            position: absolute;
+            content: "";
+            height: 22px; width: 22px;
+            left: 3px; bottom: 3px;
+            background: #fff;
+            transition: 0.3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        input:checked + .slider-toggle { background: #00d4ff; }
+        body.light-mode input:checked + .slider-toggle { background: #0066cc; }
+        input:checked + .slider-toggle:before { transform: translateX(24px); }
+
+        button {
+            padding: 14px 16px;
+            background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(0,212,255,0.05));
+            color: #00d4ff;
+            border: 1px solid rgba(0,212,255,0.3);
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 12px;
+            font-family: 'IBM Plex Sans', sans-serif;
+            min-height: 48px; /* Touch target */
+        }
+        
+        button:active { 
+            background: linear-gradient(135deg, rgba(0,212,255,0.25), rgba(0,212,255,0.1));
+            transform: scale(0.98);
+        }
+        
+        body.light-mode button {
+            background: linear-gradient(135deg, rgba(0,102,204,0.1), rgba(0,102,204,0.02));
+            color: #0066cc;
+            border-color: rgba(0,102,204,0.3);
+        }
+
+        .btn-randomize {
+            background: linear-gradient(135deg, rgba(255,136,0,0.2), rgba(255,136,0,0.05));
+            color: #ff8800;
+            border-color: rgba(255,136,0,0.4);
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .preset-btn {
+            padding: 12px 8px;
+            font-size: 11px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: #aaa;
+            min-height: 44px;
+        }
+        
+        .preset-btn:active {
+            color: #fff;
+            border-color: rgba(0,212,255,0.3);
+        }
+        
+        body.light-mode .preset-btn {
+            background: rgba(0,0,0,0.03);
+            border-color: rgba(0,0,0,0.08);
+            color: #666;
+        }
+
+        .info-box {
+            background: rgba(0, 212, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            color: #888;
+            line-height: 1.5;
+            margin-top: 12px;
+        }
+        
+        body.light-mode .info-box {
+            background: rgba(0, 102, 204, 0.03);
+            border-color: rgba(0, 102, 204, 0.12);
+            color: #666;
+        }
+
+        .param-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .param-item {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .param-item + .param-item {
+            margin-top: 0;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .action-buttons .btn-full {
+            grid-column: span 2;
+        }
+
+        .noise-item {
+            margin-bottom: 16px;
+        }
+        
+        .noise-item:last-of-type {
+            margin-bottom: 8px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: #00ff88;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Desktop styles */
+        @media (min-width: 900px) {
+            body {
+                padding: 20px;
+            }
+            
+            h2 {
+                font-size: 1.5rem;
+            }
+            
+            .container {
+                flex-direction: row;
+                padding: 24px;
+                gap: 30px;
+            }
+            
+            .preview-area {
+                order: 0;
+            }
+            
+            .controls {
+                width: 360px;
+                max-height: 85vh;
+                overflow-y: auto;
+                padding-right: 8px;
+            }
+            
+            .controls::-webkit-scrollbar {
+                width: 4px;
+            }
+            .controls::-webkit-scrollbar-thumb {
+                background: rgba(0,212,255,0.3);
+                border-radius: 2px;
+            }
+            
+            .section-header {
+                cursor: default;
+            }
+            
+            .section-toggle {
+                display: none;
+            }
+            
+            .section-content {
+                display: block !important;
+            }
+            
+            .section-header:active {
+                background: transparent;
+            }
+            
+            canvas {
+                max-width: none;
+            }
+            
+            input[type="range"]::-webkit-slider-thumb {
+                width: 18px;
+                height: 18px;
+            }
+            
+            input[type="range"]::-webkit-slider-thumb:hover {
+                transform: scale(1.15);
+            }
+            
+            button:hover { 
+                background: linear-gradient(135deg, rgba(0,212,255,0.25), rgba(0,212,255,0.1));
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(0,212,255,0.2);
+            }
+            
+            .preset-btn:hover {
+                color: #fff;
+                border-color: rgba(0,212,255,0.3);
+            }
+            
+            body.light-mode .preset-btn:hover {
+                color: #0066cc;
+                border-color: rgba(0,102,204,0.3);
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons .btn-full {
+                grid-column: span 1;
+            }
+        }
+        
+        /* Large desktop */
+        @media (min-width: 1200px) {
+            .preset-buttons {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h2>BC-6800 <span class="accent">RBC Histogram</span><span class="version">v5.1</span></h2>
+
+    <div class="container">
+        <div class="controls">
+            <!-- Patient Data -->
+            <div class="control-section expanded">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">Patient Data</div>
+                    <span class="section-toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="param-item" style="margin-bottom: 12px;">
+                        <label>Patient ID</label>
+                        <input type="text" id="patientId" value="SAMPLE-001">
+                    </div>
+                    <div class="param-item">
+                        <label>Subtitle</label>
+                        <input type="text" id="subtitle" value="Histograma RBC - BC-6800">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hematological Parameters -->
+            <div class="control-section expanded">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">Hematological Parameters</div>
+                    <span class="section-toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="param-grid">
+                        <div class="param-item">
+                            <label>RBC (×10¹²/L)</label>
+                            <input type="number" id="rbc" value="4.50" step="0.01" min="1.0" max="7.0">
+                        </div>
+                        <div class="param-item">
+                            <label>MCV (fL)</label>
+                            <input type="number" id="mcv" value="90.0" step="0.1" min="50" max="130">
+                        </div>
+                    </div>
+                    <div class="param-item" style="margin-top: 12px;">
+                        <label>RDW-CV (%)</label>
+                        <input type="number" id="rdw" value="13.5" step="0.1" min="9" max="30">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Realistic Noise Simulation -->
+            <div class="control-section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">🔬 Noise Simulation</div>
+                    <span class="section-toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="noise-item">
+                        <label>Electronic Noise (PMT)</label>
+                        <div class="slider-container">
+                            <input type="range" id="noiseLevel" min="0" max="100" value="40">
+                            <span class="slider-value" id="noiseLevelValue">40%</span>
+                        </div>
+                    </div>
+
+                    <div class="noise-item">
+                        <label>Baseline Drift</label>
+                        <div class="slider-container">
+                            <input type="range" id="baselineDrift" min="0" max="100" value="30">
+                            <span class="slider-value" id="baselineDriftValue">30%</span>
+                        </div>
+                    </div>
+
+                    <div class="noise-item">
+                        <label>Coincidence Events</label>
+                        <div class="slider-container">
+                            <input type="range" id="coincidence" min="0" max="100" value="20">
+                            <span class="slider-value" id="coincidenceValue">20%</span>
+                        </div>
+                    </div>
+
+                    <div class="noise-item">
+                        <label>ADC Quantization</label>
+                        <div class="slider-container">
+                            <input type="range" id="quantization" min="0" max="100" value="25">
+                            <span class="slider-value" id="quantizationValue">25%</span>
+                        </div>
+                    </div>
+
+                    <div class="noise-item">
+                        <label>Debris / Platelets</label>
+                        <div class="slider-container">
+                            <input type="range" id="debrisLevel" min="0" max="100" value="35">
+                            <span class="slider-value" id="debrisLevelValue">35%</span>
+                        </div>
+                    </div>
+
+                    <div class="noise-item">
+                        <label>Curve Smoothing</label>
+                        <div class="slider-container">
+                            <input type="range" id="smoothing" min="0" max="100" value="60">
+                            <span class="slider-value" id="smoothingValue">60%</span>
+                        </div>
+                    </div>
+
+                    <div class="row-option">
+                        <span>50/60Hz Interference</span>
+                        <label class="switch">
+                            <input type="checkbox" id="powerlineNoise" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+
+                    <div class="row-option">
+                        <span>Signal Dropouts</span>
+                        <label class="switch">
+                            <input type="checkbox" id="randomDropouts" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="row-option">
+                        <span>Asymmetric Skew</span>
+                        <label class="switch">
+                            <input type="checkbox" id="asymmetricSkew" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+
+                    <div class="info-box">
+                        ℹ️ Simulates real flow cytometry: PMT noise, aperture coincidence, ADC quantization, platelet debris.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Display Options -->
+            <div class="control-section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">Display Options</div>
+                    <span class="section-toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="row-option">
+                        <span>Show Patient ID</span>
+                        <label class="switch">
+                            <input type="checkbox" id="showId" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+                    <div class="row-option">
+                        <span>Show RBC Count</span>
+                        <label class="switch">
+                            <input type="checkbox" id="showRbc" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+                    <div class="row-option">
+                        <span>Show MCV</span>
+                        <label class="switch">
+                            <input type="checkbox" id="showMcv" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+                    <div class="row-option">
+                        <span>Show RDW-CV</span>
+                        <label class="switch">
+                            <input type="checkbox" id="showRdw" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+                    <div class="row-option">
+                        <span>Show Discriminators</span>
+                        <label class="switch">
+                            <input type="checkbox" id="showDiscriminators" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+                    <div class="row-option">
+                        <span>Dark Mode</span>
+                        <label class="switch">
+                            <input type="checkbox" id="darkMode" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clinical Presets -->
+            <div class="control-section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">Clinical Presets</div>
+                    <span class="section-toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="preset-buttons">
+                        <button class="preset-btn" onclick="loadPreset('normal')">Normal</button>
+                        <button class="preset-btn" onclick="loadPreset('microcytic')">Microcytic</button>
+                        <button class="preset-btn" onclick="loadPreset('macrocytic')">Macrocytic</button>
+                        <button class="preset-btn" onclick="loadPreset('anisocytosis')">Anisocytosis</button>
+                        <button class="preset-btn" onclick="loadPreset('ironDeficiency')">Iron Def.</button>
+                        <button class="preset-btn" onclick="loadPreset('b12Deficiency')">B12 Def.</button>
+                        <button class="preset-btn" onclick="loadPreset('thalassemia')">Thalassemia</button>
+                        <button class="preset-btn" onclick="loadPreset('dimorphic')">Dimorphic</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="control-section expanded">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <div class="section-title">Actions</div>
+                    <span class="section-toggle">▼</span>
+                </div>
+                <div class="section-content">
+                    <div class="action-buttons">
+                        <button class="btn-randomize" onclick="randomizeParameters()">🎲 Randomize</button>
+                        <button onclick="drawHistogram()">🔄 Regenerate</button>
+                        <button class="btn-full" onclick="downloadImage()">💾 Download PNG</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preview Area -->
+        <div class="preview-area">
+            <canvas id="histogramCanvas" width="720" height="520"></canvas>
+            <div class="histogram-title"><span class="status-dot"></span>Real-time Preview</div>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('histogramCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Control elements
+    const inputId = document.getElementById('patientId');
+    const inputSubtitle = document.getElementById('subtitle');
+    const inputRbc = document.getElementById('rbc');
+    const inputMcv = document.getElementById('mcv');
+    const inputRdw = document.getElementById('rdw');
+    
+    // Noise controls
+    const inputNoiseLevel = document.getElementById('noiseLevel');
+    const inputBaselineDrift = document.getElementById('baselineDrift');
+    const inputCoincidence = document.getElementById('coincidence');
+    const inputQuantization = document.getElementById('quantization');
+    const inputDebrisLevel = document.getElementById('debrisLevel');
+    const inputSmoothing = document.getElementById('smoothing');
+    const togglePowerlineNoise = document.getElementById('powerlineNoise');
+    const toggleRandomDropouts = document.getElementById('randomDropouts');
+    const toggleAsymmetricSkew = document.getElementById('asymmetricSkew');
+    
+    // Display toggles
+    const toggleShowId = document.getElementById('showId');
+    const toggleShowRbc = document.getElementById('showRbc');
+    const toggleShowMcv = document.getElementById('showMcv');
+    const toggleShowRdw = document.getElementById('showRdw');
+    const toggleShowDiscriminators = document.getElementById('showDiscriminators');
+    const toggleDarkMode = document.getElementById('darkMode');
+
+    // Section toggle for mobile
+    function toggleSection(header) {
+        if (window.innerWidth >= 900) return;
+        const section = header.parentElement;
+        section.classList.toggle('expanded');
+    }
+
+    // Update slider values display
+    function updateSliderValues() {
+        document.getElementById('noiseLevelValue').textContent = inputNoiseLevel.value + '%';
+        document.getElementById('baselineDriftValue').textContent = inputBaselineDrift.value + '%';
+        document.getElementById('coincidenceValue').textContent = inputCoincidence.value + '%';
+        document.getElementById('quantizationValue').textContent = inputQuantization.value + '%';
+        document.getElementById('debrisLevelValue').textContent = inputDebrisLevel.value + '%';
+        document.getElementById('smoothingValue').textContent = inputSmoothing.value + '%';
+    }
+
+    // Event listeners
+    [inputId, inputSubtitle, inputRbc, inputMcv, inputRdw].forEach(el => {
+        el.addEventListener('input', drawHistogram);
+    });
+
+    [inputNoiseLevel, inputBaselineDrift, inputCoincidence, inputQuantization, inputDebrisLevel, inputSmoothing].forEach(el => {
+        el.addEventListener('input', () => {
+            updateSliderValues();
+            drawHistogram();
+        });
+    });
+
+    [toggleShowId, toggleShowRbc, toggleShowMcv, toggleShowRdw, toggleShowDiscriminators, 
+     togglePowerlineNoise, toggleRandomDropouts, toggleAsymmetricSkew].forEach(el => {
+        el.addEventListener('change', drawHistogram);
+    });
+
+    toggleDarkMode.addEventListener('change', (e) => {
+        document.body.classList.toggle('light-mode', !e.target.checked);
+        drawHistogram();
+    });
+
+    // Clinical presets
+    function loadPreset(type) {
+        const presets = {
+            normal: { rbc: 4.50, mcv: 90.0, rdw: 13.5 },
+            microcytic: { rbc: 5.20, mcv: 68.0, rdw: 15.5 },
+            macrocytic: { rbc: 3.60, mcv: 108.0, rdw: 14.8 },
+            anisocytosis: { rbc: 4.10, mcv: 86.0, rdw: 22.5 },
+            ironDeficiency: { rbc: 4.80, mcv: 72.0, rdw: 18.0 },
+            b12Deficiency: { rbc: 3.20, mcv: 115.0, rdw: 16.5 },
+            thalassemia: { rbc: 5.80, mcv: 62.0, rdw: 17.0 },
+            dimorphic: { rbc: 3.90, mcv: 95.0, rdw: 24.0 }
+        };
+        
+        const preset = presets[type];
+        if (preset) {
+            inputRbc.value = preset.rbc;
+            inputMcv.value = preset.mcv;
+            inputRdw.value = preset.rdw;
+            drawHistogram();
+        }
+    }
+
+    // Randomize parameters
+    function randomizeParameters() {
+        inputRbc.value = (Math.random() * 3.5 + 2.5).toFixed(2);
+        inputMcv.value = (Math.random() * 50 + 60).toFixed(1);
+        inputRdw.value = (Math.random() * 14 + 11).toFixed(1);
+        
+        inputNoiseLevel.value = Math.floor(Math.random() * 50 + 25);
+        inputBaselineDrift.value = Math.floor(Math.random() * 40 + 15);
+        inputCoincidence.value = Math.floor(Math.random() * 35 + 10);
+        inputQuantization.value = Math.floor(Math.random() * 40 + 15);
+        inputDebrisLevel.value = Math.floor(Math.random() * 50 + 20);
+        inputSmoothing.value = Math.floor(Math.random() * 40 + 40);
+        
+        updateSliderValues();
+        drawHistogram();
+    }
+
+    // ============================================
+    // CORE: Histogram Generation with Realistic Noise
+    // ============================================
+    
+    function drawHistogram() {
+        const isDark = toggleDarkMode.checked;
+        
+        const colors = isDark ? {
+            bg: '#0a0a0f',
+            bgGradientStart: '#0d0d14',
+            bgGradientEnd: '#08080c',
+            gridMajor: 'rgba(255, 255, 255, 0.12)',
+            gridMinor: 'rgba(255, 255, 255, 0.04)',
+            axisLine: 'rgba(255, 255, 255, 0.3)',
+            axisText: '#777',
+            labels: '#00d4ff',
+            curveStroke: '#00d4ff',
+            curveStrokeWidth: 1.8,
+            fillStart: 'rgba(0, 212, 255, 0.35)',
+            fillMid: 'rgba(0, 150, 200, 0.15)',
+            fillEnd: 'rgba(0, 80, 120, 0.02)',
+            discriminator: '#ffcc00',
+            discriminatorGlow: 'rgba(255, 204, 0, 0.3)',
+            osdText: 'rgba(255, 255, 255, 0.9)',
+            osdValue: '#00ff88',
+            osdUnit: '#666',
+            boxBg: 'rgba(255, 255, 255, 0.06)',
+            boxBorder: 'rgba(255, 255, 255, 0.12)'
+        } : {
+            bg: '#ffffff',
+            bgGradientStart: '#fafbfc',
+            bgGradientEnd: '#f0f2f5',
+            gridMajor: 'rgba(0, 0, 0, 0.12)',
+            gridMinor: 'rgba(0, 0, 0, 0.04)',
+            axisLine: 'rgba(0, 0, 0, 0.4)',
+            axisText: '#666',
+            labels: '#0066cc',
+            curveStroke: '#0066cc',
+            curveStrokeWidth: 1.8,
+            fillStart: 'rgba(0, 102, 204, 0.30)',
+            fillMid: 'rgba(0, 102, 204, 0.12)',
+            fillEnd: 'rgba(0, 102, 204, 0.01)',
+            discriminator: '#e67300',
+            discriminatorGlow: 'rgba(230, 115, 0, 0.2)',
+            osdText: 'rgba(0, 0, 0, 0.85)',
+            osdValue: '#006600',
+            osdUnit: '#888',
+            boxBg: 'rgba(0, 0, 0, 0.03)',
+            boxBorder: 'rgba(0, 0, 0, 0.08)'
+        };
+
+        const mcv = parseFloat(inputMcv.value);
+        const rdw = parseFloat(inputRdw.value);
+        const sd = (rdw * mcv) / 100;
+
+        const minFl = 0;
+        const maxFl = 300;
+        const flRange = maxFl - minFl;
+        const channels = 256;
+
+        // FIXED: Adjusted padding to prevent text overlap
+        const padding = { top: 85, right: 45, bottom: 75, left: 65 };
+        const graphWidth = canvas.width - padding.left - padding.right;
+        const graphHeight = canvas.height - padding.top - padding.bottom;
+
+        // Clear and draw background
+        drawBackground(colors, padding);
+
+        // Grid
+        drawGrid(colors, padding, graphWidth, graphHeight, minFl, maxFl);
+
+        // Axes
+        drawAxes(colors, padding, graphWidth, graphHeight, minFl, maxFl);
+
+        // Generate realistic histogram data
+        const dataPoints = generateRealisticHistogramData(mcv, sd, channels, minFl, flRange, graphHeight);
+
+        // Draw the curve
+        drawCurve(dataPoints, colors, padding, graphWidth, graphHeight, channels);
+
+        // Discriminator markers
+        if (toggleShowDiscriminators.checked) {
+            drawDiscriminator(36, colors, 'L', padding, minFl, flRange, graphHeight);
+            drawDiscriminator(250, colors, 'H', padding, minFl, flRange, graphHeight);
+        }
+
+        // Text overlay
+        drawOverlay(colors);
+
+        // Reference lines
+        drawReferenceLines(colors, mcv, padding, minFl, flRange, graphHeight);
+
+        // Subtitle
+        drawSubtitle(colors);
+    }
+
+    function drawBackground(colors, padding) {
+        // Gradient background
+        const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        bgGradient.addColorStop(0, colors.bgGradientStart);
+        bgGradient.addColorStop(1, colors.bgGradientEnd);
+        ctx.fillStyle = bgGradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Subtle vignette effect
+        const vignetteGradient = ctx.createRadialGradient(
+            canvas.width/2, canvas.height/2, 0,
+            canvas.width/2, canvas.height/2, canvas.width * 0.7
+        );
+        vignetteGradient.addColorStop(0, 'rgba(0,0,0,0)');
+        vignetteGradient.addColorStop(1, 'rgba(0,0,0,0.15)');
+        ctx.fillStyle = vignetteGradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // ============================================
+    // REALISTIC DATA GENERATION
+    // ============================================
+    
+    function generateRealisticHistogramData(mcv, sd, channels, minFl, flRange, graphHeight) {
+        const noiseLevel = parseFloat(inputNoiseLevel.value) / 100;
+        const baselineDrift = parseFloat(inputBaselineDrift.value) / 100;
+        const coincidenceLevel = parseFloat(inputCoincidence.value) / 100;
+        const quantizationLevel = parseFloat(inputQuantization.value) / 100;
+        const debrisLevel = parseFloat(inputDebrisLevel.value) / 100;
+        const smoothingLevel = parseFloat(inputSmoothing.value) / 100;
+        const useAsymmetricSkew = toggleAsymmetricSkew.checked;
+        
+        let dataPoints = [];
+        let maxY = 0;
+
+        // Generate base curve with realistic RBC distribution
+        for (let i = 0; i < channels; i++) {
+            const flValue = minFl + (i / channels) * flRange;
+            
+            // Base Gaussian for main RBC population
+            let yBase = 0;
+            
+            // Main RBC peak (asymmetric if enabled - real RBCs have right-skewed distribution)
+            if (useAsymmetricSkew) {
+                // Log-normal approximation for realistic RBC distribution
+                const skewFactor = 0.15;
+                const adjustedMcv = mcv * (1 - skewFactor * 0.5);
+                const leftSd = sd * (1 - skewFactor);
+                const rightSd = sd * (1 + skewFactor * 1.5);
+                
+                if (flValue < mcv) {
+                    const exponent = -Math.pow(flValue - adjustedMcv, 2) / (2 * leftSd * leftSd);
+                    yBase = Math.exp(exponent);
+                } else {
+                    const exponent = -Math.pow(flValue - adjustedMcv, 2) / (2 * rightSd * rightSd);
+                    yBase = Math.exp(exponent);
+                }
+            } else {
+                // Standard Gaussian
+                const exponent = -Math.pow(flValue - mcv, 2) / (2 * sd * sd);
+                yBase = Math.exp(exponent);
+            }
+            
+            // DEBRIS / PLATELET CONTAMINATION (lower fL region)
+            if (flValue < 50 && debrisLevel > 0) {
+                const debrisDecay = Math.exp(-flValue / 15);
+                const debrisNoise = debrisDecay * debrisLevel * 0.4 * (1 + Math.random() * 0.5);
+                yBase += debrisNoise;
+            }
+            
+            // COINCIDENCE EVENTS (double/triple cell passage)
+            if (coincidenceLevel > 0.05) {
+                // Doublet peak around 1.8-2x MCV
+                const doubletCenter = mcv * 1.85;
+                const doubletSd = sd * 1.2;
+                const doubletExp = -Math.pow(flValue - doubletCenter, 2) / (2 * doubletSd * doubletSd);
+                const doubletPeak = Math.exp(doubletExp) * coincidenceLevel * 0.08;
+                yBase += doubletPeak;
+                
+                // Triplet artifacts (rare)
+                if (coincidenceLevel > 0.3) {
+                    const tripletCenter = mcv * 2.7;
+                    const tripletExp = -Math.pow(flValue - tripletCenter, 2) / (2 * (sd * 1.5) * (sd * 1.5));
+                    yBase += Math.exp(tripletExp) * coincidenceLevel * 0.015;
+                }
+            }
+            
+            dataPoints.push(yBase);
+        }
+
+        // Apply noise effects
+        for (let i = 0; i < channels; i++) {
+            let y = dataPoints[i];
+            
+            // ELECTRONIC NOISE (shot noise + thermal noise)
+            const shotNoise = (Math.random() - 0.5) * noiseLevel * 0.12 * (0.3 + y * 0.7);
+            y += shotNoise;
+            
+            // BASELINE DRIFT (low frequency oscillation)
+            const driftFreq1 = 0.02 + Math.random() * 0.01;
+            const driftFreq2 = 0.007;
+            const driftPhase = Math.random() * Math.PI * 2;
+            const driftNoise = (Math.sin(i * driftFreq1 + driftPhase) * 0.6 + 
+                               Math.sin(i * driftFreq2) * 0.4) * baselineDrift * 0.06;
+            y += driftNoise;
+            
+            // POWERLINE INTERFERENCE
+            if (togglePowerlineNoise.checked) {
+                const powerlineFreq = 0.245;
+                const powerlineNoise = Math.sin(i * powerlineFreq + Math.random() * 0.1) * 0.015;
+                y += powerlineNoise;
+            }
+            
+            // RANDOM DROPOUTS
+            if (toggleRandomDropouts.checked && Math.random() < 0.005) {
+                y *= 0.4 + Math.random() * 0.3;
+            }
+            
+            // POISSON COUNTING NOISE
+            if (y > 0.02) {
+                const effectiveCounts = y * 100;
+                const poissonVariance = Math.sqrt(effectiveCounts) / effectiveCounts;
+                const poissonNoise = (Math.random() - 0.5) * poissonVariance * noiseLevel * 0.15;
+                y += poissonNoise;
+            }
+            
+            dataPoints[i] = Math.max(0, y);
+            maxY = Math.max(maxY, dataPoints[i]);
+        }
+
+        // ADC QUANTIZATION
+        if (quantizationLevel > 0.05) {
+            const steps = Math.max(24, Math.floor((1 - quantizationLevel * 0.7) * 128));
+            for (let i = 0; i < channels; i++) {
+                dataPoints[i] = Math.round(dataPoints[i] * steps) / steps;
+            }
+        }
+
+        // SMOOTHING
+        if (smoothingLevel > 0.1) {
+            const windowSize = Math.max(2, Math.floor(smoothingLevel * 6));
+            const smoothed = [];
+            for (let i = 0; i < channels; i++) {
+                let sum = 0;
+                let count = 0;
+                for (let j = Math.max(0, i - windowSize); j <= Math.min(channels - 1, i + windowSize); j++) {
+                    const weight = Math.exp(-Math.pow(j - i, 2) / (2 * Math.pow(windowSize/2, 2)));
+                    sum += dataPoints[j] * weight;
+                    count += weight;
+                }
+                smoothed.push(sum / count);
+            }
+            dataPoints = smoothed;
+            maxY = Math.max(...dataPoints);
+        }
+
+        // Normalize to graph height
+        const normalized = dataPoints.map(y => (y / maxY) * graphHeight * 0.92);
+        
+        return normalized;
+    }
+
+    function drawGrid(colors, padding, graphWidth, graphHeight, minFl, maxFl) {
+        // Minor grid lines
+        ctx.strokeStyle = colors.gridMinor;
+        ctx.lineWidth = 0.5;
+        ctx.setLineDash([]);
+        
+        for (let fl = 25; fl < maxFl; fl += 25) {
+            if (fl % 50 !== 0) {
+                const x = padding.left + ((fl - minFl) / (maxFl - minFl)) * graphWidth;
+                ctx.beginPath();
+                ctx.moveTo(x, padding.top);
+                ctx.lineTo(x, canvas.height - padding.bottom);
+                ctx.stroke();
+            }
+        }
+
+        // Major grid lines
+        ctx.strokeStyle = colors.gridMajor;
+        ctx.lineWidth = 0.8;
+        ctx.setLineDash([4, 4]);
+
+        for (let fl = 50; fl < maxFl; fl += 50) {
+            const x = padding.left + ((fl - minFl) / (maxFl - minFl)) * graphWidth;
+            ctx.beginPath();
+            ctx.moveTo(x, padding.top);
+            ctx.lineTo(x, canvas.height - padding.bottom);
+            ctx.stroke();
+        }
+
+        for (let i = 1; i <= 4; i++) {
+            const y = padding.top + (i / 5) * graphHeight;
+            ctx.beginPath();
+            ctx.moveTo(padding.left, y);
+            ctx.lineTo(canvas.width - padding.right, y);
+            ctx.stroke();
+        }
+
+        ctx.setLineDash([]);
+    }
+
+    function drawAxes(colors, padding, graphWidth, graphHeight, minFl, maxFl) {
+        ctx.strokeStyle = colors.axisLine;
+        ctx.lineWidth = 1.5;
+
+        // X axis
+        ctx.beginPath();
+        ctx.moveTo(padding.left, canvas.height - padding.bottom);
+        ctx.lineTo(canvas.width - padding.right, canvas.height - padding.bottom);
+        ctx.stroke();
+
+        // Y axis
+        ctx.beginPath();
+        ctx.moveTo(padding.left, padding.top);
+        ctx.lineTo(padding.left, canvas.height - padding.bottom);
+        ctx.stroke();
+
+        // X axis labels
+        ctx.fillStyle = colors.axisText;
+        ctx.font = "11px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+
+        for (let fl = 0; fl <= maxFl; fl += 50) {
+            const x = padding.left + ((fl - minFl) / (maxFl - minFl)) * graphWidth;
+            ctx.fillText(fl, x, canvas.height - padding.bottom + 8);
+            
+            ctx.beginPath();
+            ctx.moveTo(x, canvas.height - padding.bottom);
+            ctx.lineTo(x, canvas.height - padding.bottom + 4);
+            ctx.stroke();
+        }
+
+        // FIXED: X axis title moved up to prevent overlap with subtitle
+        ctx.font = "bold 11px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = colors.labels;
+        ctx.fillText("Volume (fL)", canvas.width / 2, canvas.height - padding.bottom + 28);
+
+        // Y axis title
+        ctx.save();
+        ctx.translate(18, canvas.height / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = "center";
+        ctx.fillText("Frequency", 0, 0);
+        ctx.restore();
+
+        // Y axis labels
+        ctx.font = "10px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = colors.axisText;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        
+        for (let i = 0; i <= 4; i++) {
+            const percent = 100 - (i * 25);
+            const y = padding.top + (i / 4) * graphHeight;
+            ctx.fillText(percent + '%', padding.left - 12, y);
+        }
+    }
+
+    function drawCurve(dataPoints, colors, padding, graphWidth, graphHeight, channels) {
+        const step = graphWidth / channels;
+        
+        ctx.beginPath();
+        ctx.moveTo(padding.left, canvas.height - padding.bottom);
+
+        for (let i = 0; i < dataPoints.length; i++) {
+            const plotY = (canvas.height - padding.bottom) - dataPoints[i];
+            const plotX = padding.left + (i * step);
+            
+            if (i === 0) {
+                ctx.lineTo(plotX, plotY);
+            } else {
+                const prevX = padding.left + ((i - 1) * step);
+                const prevY = (canvas.height - padding.bottom) - dataPoints[i - 1];
+                const cpX = (prevX + plotX) / 2;
+                ctx.quadraticCurveTo(prevX, prevY, cpX, (prevY + plotY) / 2);
+            }
+        }
+        
+        const lastX = padding.left + ((dataPoints.length - 1) * step);
+        const lastY = (canvas.height - padding.bottom) - dataPoints[dataPoints.length - 1];
+        ctx.lineTo(lastX, lastY);
+        ctx.lineTo(canvas.width - padding.right, canvas.height - padding.bottom);
+        ctx.closePath();
+
+        const gradient = ctx.createLinearGradient(0, padding.top, 0, canvas.height - padding.bottom);
+        gradient.addColorStop(0, colors.fillStart);
+        gradient.addColorStop(0.5, colors.fillMid);
+        gradient.addColorStop(1, colors.fillEnd);
+
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let i = 0; i < dataPoints.length; i++) {
+            const plotY = (canvas.height - padding.bottom) - dataPoints[i];
+            const plotX = padding.left + (i * step);
+            
+            if (i === 0) {
+                ctx.moveTo(plotX, plotY);
+            } else {
+                ctx.lineTo(plotX, plotY);
+            }
+        }
+
+        ctx.strokeStyle = colors.curveStroke;
+        ctx.lineWidth = colors.curveStrokeWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+    }
+
+    function drawDiscriminator(flValue, colors, label, padding, minFl, flRange, graphHeight) {
+        const graphWidth = canvas.width - padding.left - padding.right;
+        const x = padding.left + ((flValue - minFl) / flRange) * graphWidth;
+        const yTop = padding.top;
+        const yBottom = canvas.height - padding.bottom;
+        
+        // Glow effect
+        ctx.beginPath();
+        ctx.strokeStyle = colors.discriminatorGlow;
+        ctx.lineWidth = 6;
+        ctx.moveTo(x, yBottom);
+        ctx.lineTo(x, yTop + 50);
+        ctx.stroke();
+        
+        // Main line
+        ctx.beginPath();
+        ctx.strokeStyle = colors.discriminator;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([]);
+        
+        ctx.moveTo(x, yBottom);
+        ctx.lineTo(x, yTop + 50);
+        ctx.stroke();
+        
+        // Arrow head
+        ctx.beginPath();
+        ctx.moveTo(x, yTop + 50);
+        ctx.lineTo(x - 5, yTop + 58);
+        ctx.lineTo(x + 5, yTop + 58);
+        ctx.closePath();
+        ctx.fillStyle = colors.discriminator;
+        ctx.fill();
+        
+        // Label
+        ctx.fillStyle = colors.discriminator;
+        ctx.font = "bold 11px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, x, yTop + 45);
+    }
+
+    function drawOverlay(colors) {
+        const id = inputId.value;
+        const rbc = parseFloat(inputRbc.value);
+        const mcv = parseFloat(inputMcv.value);
+        const rdw = parseFloat(inputRdw.value);
+        const sd = (rdw * mcv) / 100;
+
+        // Patient ID
+        if (toggleShowId.checked) {
+            ctx.font = "bold 14px 'JetBrains Mono', monospace";
+            ctx.fillStyle = colors.osdText;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillText(id, 22, 18);
+        }
+
+        // Formula
+        ctx.font = "italic 9px 'IBM Plex Sans', sans-serif";
+        ctx.fillStyle = colors.axisText;
+        ctx.textAlign = "left";
+        ctx.fillText("RDW-CV = SD / MCV × 100", 22, 42);
+
+        // RBC count
+        if (toggleShowRbc.checked) {
+            ctx.textAlign = "left";
+            ctx.font = "11px 'JetBrains Mono', monospace";
+            ctx.fillStyle = colors.osdText;
+            ctx.fillText("RBC:", 22, 62);
+            ctx.fillStyle = colors.osdValue;
+            ctx.fillText(rbc.toFixed(2), 58, 62);
+            ctx.fillStyle = colors.osdUnit;
+            ctx.font = "9px 'IBM Plex Sans', sans-serif";
+            ctx.fillText("×10¹²/L", 100, 62);
+        }
+
+        // Info box
+        const boxX = canvas.width - 175;
+        const boxY = 75;
+        const boxWidth = 155;
+        let boxHeight = 25;
+        
+        if (toggleShowMcv.checked) boxHeight += 22;
+        if (toggleShowRdw.checked) boxHeight += 22;
+        boxHeight += 22;
+        
+        ctx.fillStyle = colors.boxBg;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 6);
+        ctx.fill();
+        
+        ctx.strokeStyle = colors.boxBorder;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        
+        ctx.fillStyle = colors.osdText;
+        ctx.font = "12px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "left";
+        
+        let infoY = boxY + 20;
+        
+        if (toggleShowMcv.checked) {
+            ctx.fillText(`MCV = ${mcv.toFixed(1)} fL`, boxX + 14, infoY);
+            infoY += 22;
+        }
+        
+        ctx.fillText(`SD = ${sd.toFixed(2)} fL`, boxX + 14, infoY);
+        infoY += 22;
+        
+        if (toggleShowRdw.checked) {
+            ctx.fillText(`RDW-CV = ${rdw.toFixed(1)}%`, boxX + 14, infoY);
+        }
+    }
+
+    function drawReferenceLines(colors, mcv, padding, minFl, flRange, graphHeight) {
+        const graphWidth = canvas.width - padding.left - padding.right;
+        
+        if (mcv >= minFl && mcv <= (minFl + flRange)) {
+            const mcvX = padding.left + ((mcv - minFl) / flRange) * graphWidth;
+            
+            ctx.beginPath();
+            ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = colors.labels;
+            ctx.lineWidth = 1.2;
+            ctx.globalAlpha = 0.6;
+            ctx.moveTo(mcvX, padding.top + 30);
+            ctx.lineTo(mcvX, canvas.height - padding.bottom);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            
+            ctx.fillStyle = colors.labels;
+            ctx.font = "italic 9px 'IBM Plex Sans', sans-serif";
+            ctx.globalAlpha = 0.8;
+            ctx.textAlign = mcvX > canvas.width / 2 ? "right" : "left";
+            const xOffset = mcvX > canvas.width / 2 ? -6 : 6;
+            ctx.fillText("MCV", mcvX + xOffset, padding.top + 22);
+            ctx.globalAlpha = 1;
+        }
+        
+        ctx.setLineDash([]);
+    }
+
+    function drawSubtitle(colors) {
+        const subtitle = inputSubtitle.value;
+        
+        // FIXED: Subtitle moved further down
+        ctx.fillStyle = colors.axisText;
+        ctx.font = "11px 'IBM Plex Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(subtitle, canvas.width / 2, canvas.height - 8);
+    }
+
+    function downloadImage() {
+        const link = document.createElement('a');
+        const id = inputId.value || 'histogram';
+        const timestamp = new Date().toISOString().slice(0,10);
+        link.download = `BC6800_RBC_v5_${id}_${timestamp}.png`;
+        link.href = canvas.toDataURL("image/png", 1.0);
+        link.click();
+    }
+
+    // Initialize
+    updateSliderValues();
+    drawHistogram();
+
+</script>
+
+</body>
+</html>
