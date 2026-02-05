@@ -1357,15 +1357,15 @@
             ctx.fillText("×10¹²/L", 100, 62);
         }
 
-        // Info box
-        const boxX = canvas.width - 175;
-        const boxY = 75;
-        const boxWidth = 155;
-        let boxHeight = 25;
+// Info box - positioned at top right corner
+        const boxX = canvas.width - 165;
+        const boxY = 15;
+        const boxWidth = 150;
+        let boxHeight = 20;
         
-        if (toggleShowMcv.checked) boxHeight += 22;
-        if (toggleShowRdw.checked) boxHeight += 22;
-        boxHeight += 22;
+        if (toggleShowMcv.checked) boxHeight += 20;
+        if (toggleShowRdw.checked) boxHeight += 20;
+        boxHeight += 20; // SD always shown
         
         ctx.fillStyle = colors.boxBg;
         ctx.beginPath();
@@ -1377,21 +1377,21 @@
         ctx.stroke();
         
         ctx.fillStyle = colors.osdText;
-        ctx.font = "12px 'IBM Plex Sans', sans-serif";
+        ctx.font = "11px 'IBM Plex Sans', sans-serif";
         ctx.textAlign = "left";
         
-        let infoY = boxY + 20;
+        let infoY = boxY + 16;
         
         if (toggleShowMcv.checked) {
-            ctx.fillText(`MCV = ${mcv.toFixed(1)} fL`, boxX + 14, infoY);
-            infoY += 22;
+            ctx.fillText(`MCV = ${mcv.toFixed(1)} fL`, boxX + 12, infoY);
+            infoY += 20;
         }
         
-        ctx.fillText(`SD = ${sd.toFixed(2)} fL`, boxX + 14, infoY);
-        infoY += 22;
+        ctx.fillText(`SD = ${sd.toFixed(2)} fL`, boxX + 12, infoY);
+        infoY += 20;
         
         if (toggleShowRdw.checked) {
-            ctx.fillText(`RDW-CV = ${rdw.toFixed(1)}%`, boxX + 14, infoY);
+            ctx.fillText(`RDW-CV = ${rdw.toFixed(1)}%`, boxX + 12, infoY);
         }
     }
 
